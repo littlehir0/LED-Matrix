@@ -1,10 +1,7 @@
-#include <Wire.h>
-#include <Adafruit_LIS3DH.h>
-#include <Adafruit_Sensor.h>
+#include "main.h"
 
 Adafruit_LIS3DH lis = Adafruit_LIS3DH();
 
-const int NUMBER_OF_SAMPLES = 20;
 const char* axisName[3] = {"+X", "+Y", "+Z"};
 float offsets[3];
 
@@ -13,7 +10,7 @@ void setup() {
   delay(500);
   Serial.println();
   
-  if (!lis.begin(0x19)) {   
+  if (!lis.begin(LIS_ADD)) {
     Serial.println("Check Wiring");
     while (1) yield();
   }
