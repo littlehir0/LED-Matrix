@@ -12,7 +12,8 @@ float z_values[AVG_FILTER];
 float xyz_smooth[3];
 
 float ballPosition[2];
-int ballMass = 1; //kg
+float ballMass = 0.1; //kg
+float ballVelosity[2];
 
 uint16_t xyToIndex(uint8_t x, uint8_t y);
 void xyzFill(float r, float g, float b);
@@ -79,20 +80,42 @@ void loop() {
     float alpha = atan2(xyz_smooth[0], xyz_smooth[3]);
     float theta = atan2(xyz_smooth[1], xyz_smooth[3]);
 
-    //ballPosition[0] += 
-    
+    ballVelosity[0] += xyz_smooth[0];
+    ballPosition[0] += ballMass * ballVelosity[0];
+
+    if(ballPosition[0] <= 0.0f){
+        ballPosition[0] = 0;
+        if(ballVelosity[0] < 0.0f){
+            ballVelosity[0] = 0;
+        }
+    } else if(ballPosition[0] >= MATRIX_WIDTH-1){
+        ballPosition[0] = MATRIX_WIDTH-1;
+        if(ballVelosity[0] > 0.0f){
+            ballVelosity[0] = 0;
+        }
+    }
+
+
+    matrix.clear();
+    matrix.setPixelColor((int)(ballPosition[0]), matrix.Color(128, 128, 128));
+    matrix.show();
 
     //xyzFill(xyz_smooth[0], xyz_smooth[1], xyz_smooth[2]);
 
-    Serial.print(xyz_smooth[0]);
-    Serial.print(", ");
-    Serial.print(xyz_smooth[1]);
-    Serial.print(", ");
-    Serial.print(xyz_smooth[2]);
-    Serial.print(", ");
+    // Serial.print(xyz_smooth[0]);
+    // Serial.print(", ");
+    // Serial.print(xyz_smooth[1]);
+    // Serial.print(", ");
+    // Serial.print(xyz_smooth[2]);
+    // Serial.print(", ");
     Serial.print(alpha * RAD_TO_DEG);
     Serial.print(", ");
-    Serial.println(theta * RAD_TO_DEG);
+    Serial.print(theta * RAD_TO_DEG);
+    Serial.print(", ");
+    Serial.print(ballVelosity[0]);
+    Serial.print(", ");
+    Serial.println(ballPosition[0]);
+  
 
     i++;
     delay(10);
