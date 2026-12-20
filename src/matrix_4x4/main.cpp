@@ -3,7 +3,16 @@
 Adafruit_NeoPixel matrix(NUMBER_OF_PIXELS, LED_PIN, NEO_GRB + NEO_KHZ800);
 Adafruit_LIS3DH lis = Adafruit_LIS3DH();
 
+#define AVG_FILTER  50
+
+float x_values[AVG_FILTER];
+float y_values[AVG_FILTER];
+float z_values[AVG_FILTER];
+
+float xyz_smooth[3];
+
 uint16_t xyToIndex(uint8_t x, uint8_t y);
+void xyzFill(float r, float g, float b);
 
 void setup() {
     Serial.begin(115200);
@@ -31,66 +40,39 @@ void setup() {
   
     Serial.println("LIS3DH connected!");
     lis.setRange(LIS3DH_RANGE_2_G);
-
-    
-    matrix.fill(matrix.Color(0, 128, 0), 0, 16);
-    matrix.show();
-    delay(1000);
 }
 
-float x_smothing[20];
-float y_smothing[20];
-float z_smothing[20];
 int i = 0;
 
 void loop() {
 
-    if(i>=20){ i = 0; }
+    if(i>=AVG_FILTER){ i = 0; }
 
     sensors_event_t event;
     lis.getEvent(&event);
 
-    float z_acc = abs(event.acceleration.z);
-    float x_acc = abs(event.acceleration.x);
-    float y_acc = abs(event.acceleration.y);
+    x_values[i] = abs(event.acceleration.x);
+    y_values[i] = abs(event.acceleration.y);
+    z_values[i] = abs(event.acceleration.z);
 
-    x_smothing[i] = x_acc;
-    y_smothing[i] = y_acc;
-    z_smothing[i] = z_acc;
-
-    float x_smoothed = 0;
-    float y_smoothed = 0;
-    float z_smoothed = 0;
-    for(int j=0; j<20; j++){
-        x_smoothed += x_smothing[j];
-        y_smoothed += y_smothing[j];
-        z_smoothed += z_smothing[j];
+    for(int j=0; j<AVG_FILTER; j++){
+        xyz_smooth[0] += x_values[j];
+        xyz_smooth[1] += y_values[j];
+        xyz_smooth[2] += z_values[j];
     }
 
-    x_smoothed /= 20.0f;
-    y_smoothed /= 20.0f;
-    z_smoothed /= 20.0f;
+    xyz_smooth[0] /= AVG_FILTER;
+    xyz_smooth[1] /= AVG_FILTER;
+    xyz_smooth[2] /= AVG_FILTER;
     
 
-    uint8_t r = constrain((int)((x_smoothed / 9.8f) * 255.0f), 0, 255);
-    uint8_t g = constrain((int)((y_smoothed / 9.8f) * 255.0f), 0, 255);
-    uint8_t b = constrain((int)((z_smoothed / 9.8f) * 255.0f), 0, 255);
+    xyzFill(xyz_smooth[0], xyz_smooth[1], xyz_smooth[2]);
 
-
-    matrix.fill(matrix.Color(r, g, b), 0, 16);
-    matrix.show();
-
-    Serial.print(x_smoothed);
+    Serial.print(xyz_smooth[0]);
     Serial.print(", ");
-    Serial.print(y_smoothed);
+    Serial.print(xyz_smooth[1]);
     Serial.print(", ");
-    Serial.println(z_smoothed);
-    // Serial.print(", ");
-    // Serial.print(r);
-    // Serial.print(", ");
-    // Serial.print(g);
-    // Serial.print(", ");
-    // Serial.println(b);
+    Serial.println(xyz_smooth[2]);
 
     i++;
     delay(10);
@@ -100,4 +82,12 @@ void loop() {
 
 uint16_t xyToIndex(uint8_t x, uint8_t y){
     return y * MATRIX_WIDTH + x;
+}
+void xyzFill(float r, float g, float b){
+    uint8_t red = constrain((int)((r / SENSORS_GRAVITY_EARTH) * 255.0f), 0, 255);
+    uint8_t green = constrain((int)((g / SENSORS_GRAVITY_EARTH) * 255.0f), 0, 255);
+    uint8_t blue = constrain((int)((b / SENSORS_GRAVITY_EARTH) * 255.0f), 0, 255);
+
+    matrix.fill(matrix.Color(red, green, blue), 0, NUMBER_OF_PIXELS);
+    matrix.show();
 }
