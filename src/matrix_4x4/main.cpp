@@ -11,6 +11,9 @@ float z_values[AVG_FILTER];
 
 float xyz_smooth[3];
 
+float ballPosition[2];
+int ballMass = 1; //kg
+
 uint16_t xyToIndex(uint8_t x, uint8_t y);
 void xyzFill(float r, float g, float b);
 
@@ -40,6 +43,9 @@ void setup() {
   
     Serial.println("LIS3DH connected!");
     lis.setRange(LIS3DH_RANGE_2_G);
+
+    ballPosition[0] = 0.0f;
+    ballPosition[1] = 0.0f;
 }
 
 int i = 0;
@@ -51,9 +57,13 @@ void loop() {
     sensors_event_t event;
     lis.getEvent(&event);
 
-    x_values[i] = abs(event.acceleration.x);
-    y_values[i] = abs(event.acceleration.y);
-    z_values[i] = abs(event.acceleration.z);
+    float x_acc = event.acceleration.x;
+    float y_acc = event.acceleration.y;
+    float z_acc = event.acceleration.z;
+
+    x_values[i] = x_acc + X_OFFSET * ((x_acc > 0)? -1 : 1);
+    y_values[i] = y_acc + Y_OFFSET * ((y_acc > 0)? -1 : 1);
+    z_values[i] = z_acc + Z_OFFSET * ((z_acc > 0)? -1 : 1);
 
     for(int j=0; j<AVG_FILTER; j++){
         xyz_smooth[0] += x_values[j];
@@ -64,15 +74,25 @@ void loop() {
     xyz_smooth[0] /= AVG_FILTER;
     xyz_smooth[1] /= AVG_FILTER;
     xyz_smooth[2] /= AVG_FILTER;
+
+
+    float alpha = atan2(xyz_smooth[0], xyz_smooth[3]);
+    float theta = atan2(xyz_smooth[1], xyz_smooth[3]);
+
+    //ballPosition[0] += 
     
 
-    xyzFill(xyz_smooth[0], xyz_smooth[1], xyz_smooth[2]);
+    //xyzFill(xyz_smooth[0], xyz_smooth[1], xyz_smooth[2]);
 
     Serial.print(xyz_smooth[0]);
     Serial.print(", ");
     Serial.print(xyz_smooth[1]);
     Serial.print(", ");
-    Serial.println(xyz_smooth[2]);
+    Serial.print(xyz_smooth[2]);
+    Serial.print(", ");
+    Serial.print(alpha * RAD_TO_DEG);
+    Serial.print(", ");
+    Serial.println(theta * RAD_TO_DEG);
 
     i++;
     delay(10);
