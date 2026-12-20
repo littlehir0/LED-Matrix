@@ -12,10 +12,10 @@ float z_values[AVG_FILTER];
 float xyz_smooth[3];
 
 float ballPosition[2];
-float ballMass = 0.1; //kg
+float ballMass = 0.01; //kg
 float ballVelosity[2];
 
-uint16_t xyToIndex(uint8_t x, uint8_t y);
+uint16_t xyToIndex(int x, int y);
 void xyzFill(float r, float g, float b);
 
 void setup() {
@@ -58,9 +58,9 @@ void loop() {
     sensors_event_t event;
     lis.getEvent(&event);
 
-    float x_acc = event.acceleration.x;
-    float y_acc = event.acceleration.y;
-    float z_acc = event.acceleration.z;
+    float x_acc = (-1)*event.acceleration.x;
+    float y_acc = (-1)*event.acceleration.y;
+    float z_acc = (-1)*event.acceleration.z;
 
     x_values[i] = x_acc + X_OFFSET * ((x_acc > 0)? -1 : 1);
     y_values[i] = y_acc + Y_OFFSET * ((y_acc > 0)? -1 : 1);
@@ -81,7 +81,9 @@ void loop() {
     float theta = atan2(xyz_smooth[1], xyz_smooth[3]);
 
     ballVelosity[0] += xyz_smooth[0];
+    ballVelosity[1] += xyz_smooth[1];
     ballPosition[0] += ballMass * ballVelosity[0];
+    ballPosition[1] += ballMass * ballVelosity[1];
 
     if(ballPosition[0] <= 0.0f){
         ballPosition[0] = 0;
@@ -95,9 +97,20 @@ void loop() {
         }
     }
 
-
+    if(ballPosition[1] <= 0.0f){
+        ballPosition[1] = 0;
+        if(ballVelosity[1] < 0.0f){
+            ballVelosity[1] = 0;
+        }
+    } else if(ballPosition[1] >= MATRIX_HEIGHT-1){
+        ballPosition[1] = MATRIX_HEIGHT-1;
+        if(ballVelosity[1] > 0.0f){
+            ballVelosity[1] = 0;
+        }
+    }
+    
     matrix.clear();
-    matrix.setPixelColor((int)(ballPosition[0]), matrix.Color(128, 128, 128));
+    matrix.setPixelColor(xyToIndex((int)(ballPosition[0]), (int)(ballPosition[1])), matrix.Color(128, 128, 128));
     matrix.show();
 
     //xyzFill(xyz_smooth[0], xyz_smooth[1], xyz_smooth[2]);
@@ -123,7 +136,10 @@ void loop() {
 
 
 
-uint16_t xyToIndex(uint8_t x, uint8_t y){
+uint16_t xyToIndex(int x, int y){
+    if(y%2){
+        return y * MATRIX_WIDTH + (MATRIX_WIDTH - 1 - x);
+    }
     return y * MATRIX_WIDTH + x;
 }
 void xyzFill(float r, float g, float b){
